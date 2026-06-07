@@ -21,7 +21,8 @@ class AdminController extends Controller
         }
 
         $orders = $query->get();
-        return view('admin.orders', compact('orders', 'startDate', 'endDate'));
+        $menus = \App\Models\Menu::all();
+        return view('admin.orders', compact('orders', 'startDate', 'endDate', 'menus'));
     }
 
     public function grafik(Request $request)
@@ -31,6 +32,7 @@ class AdminController extends Controller
 
         // Data for chart
         $chartData = \App\Models\Order::selectRaw('DATE(created_at) as date, SUM(total_price) as total')
+            ->whereIn('status', ['Diproses', 'Selesai'])
             ->when($startDate, function ($q) use ($startDate) {
                 return $q->whereDate('created_at', '>=', $startDate);
             })
@@ -47,6 +49,7 @@ class AdminController extends Controller
 
         $popularProducts = \App\Models\OrderItem::selectRaw('order_items.menu_name, SUM(order_items.quantity) as total_qty')
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->whereIn('orders.status', ['Diproses', 'Selesai'])
             ->when($startDate, function ($q) use ($startDate) {
                 return $q->whereDate('orders.created_at', '>=', $startDate);
             })
@@ -58,7 +61,11 @@ class AdminController extends Controller
             ->limit(10)
             ->get();
 
-        $rawMonthlyData = \App\Models\Order::selectRaw("strftime('%Y-%m', created_at) as month, SUM(total_price) as total")
+        $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+        $dateExpression = $driver === 'sqlite' ? "strftime('%Y-%m', created_at)" : "DATE_FORMAT(created_at, '%Y-%m')";
+
+        $rawMonthlyData = \App\Models\Order::selectRaw("{$dateExpression} as month, SUM(total_price) as total")
+            ->whereIn('status', ['Diproses', 'Selesai'])
             ->groupBy('month')
             ->orderBy('month', 'desc')
             ->limit(6)
@@ -79,6 +86,64 @@ class AdminController extends Controller
         $chartMonthlyTotals = $monthlyData->pluck('total')->toJson();
 
         return view('admin.grafik', compact('startDate', 'endDate', 'chartDates', 'chartTotals', 'popularProducts', 'totalSales', 'chartMonths', 'chartMonthlyTotals', 'monthlyData'));
+    }
+
+    public function printGrafik(Request $request)
+    {
+        $startDate = $request->input('start_date');
+        $endDate = $request->input('end_date');
+
+        // Data for list
+        $salesData = \App\Models\Order::selectRaw('DATE(created_at) as date, SUM(total_price) as total, COUNT(id) as count')
+            ->whereIn('status', ['Diproses', 'Selesai'])
+            ->when($startDate, function ($q) use ($startDate) {
+                return $q->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($endDate, function ($q) use ($endDate) {
+                return $q->whereDate('created_at', '<=', $endDate);
+            })
+            ->groupBy('date')
+            ->orderBy('date', 'desc')
+            ->get();
+
+        $totalSales = $salesData->sum('total');
+
+        $popularProducts = \App\Models\OrderItem::selectRaw('order_items.menu_name, SUM(order_items.quantity) as total_qty')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->whereIn('orders.status', ['Diproses', 'Selesai'])
+            ->when($startDate, function ($q) use ($startDate) {
+                return $q->whereDate('orders.created_at', '>=', $startDate);
+            })
+            ->when($endDate, function ($q) use ($endDate) {
+                return $q->whereDate('orders.created_at', '<=', $endDate);
+            })
+            ->groupBy('order_items.menu_name')
+            ->orderBy('total_qty', 'desc')
+            ->limit(15)
+            ->get();
+
+        return view('admin.print_grafik', compact('startDate', 'endDate', 'salesData', 'popularProducts', 'totalSales'));
+    }
+
+    public function exportGrafik(Request $request)
+    {
+        $startDate = $request->input('start_date');
+        $endDate = $request->input('end_date');
+
+        $orders = \App\Models\Order::with('items')
+            ->whereIn('status', ['Diproses', 'Selesai'])
+            ->when($startDate, function ($q) use ($startDate) {
+                return $q->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($endDate, function ($q) use ($endDate) {
+                return $q->whereDate('created_at', '<=', $endDate);
+            })
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        $fileName = 'Laporan_Penjualan_' . now()->format('YmdHis') . '.xlsx';
+        
+        return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\GrafikExport($orders, $startDate, $endDate), $fileName);
     }
 
     public function updateOrderStatus(Request $request, $id)

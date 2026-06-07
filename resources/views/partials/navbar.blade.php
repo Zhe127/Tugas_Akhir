@@ -8,6 +8,7 @@
                 <li><a href="#" class="text-blue-600 font-bold border-b-2 border-blue-600 pb-1">Menu</a></li>
                 <li><a href="#" class="text-gray-600 hover:text-blue-600 font-medium transition">Promo</a></li>
                 <li><a href="#" class="text-gray-600 hover:text-blue-600 font-medium transition">Tentang Kami</a></li>
+                <li><a href="{{ route('cek-pesanan') }}" class="text-gray-600 hover:text-blue-600 font-medium transition">Cek Pesanan</a></li>
                 @auth
                     <li><a href="{{ route('admin.orders') }}" class="text-gray-600 hover:text-blue-600 font-medium transition flex items-center gap-1"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard Admin</a></li>
                 @else

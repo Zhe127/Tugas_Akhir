@@ -21,7 +21,7 @@
 @if(session('success_checkout'))
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
     <div class="bg-emerald-50 border border-emerald-100 text-emerald-700 px-6 py-4 rounded-2xl font-medium flex items-center gap-3">
-        <i data-lucide="check-circle" class="w-6 h-6"></i> {{ session('success_checkout') }}
+        <i data-lucide="check-circle" class="w-6 h-6"></i> {!! session('success_checkout') !!}
     </div>
     <script>
         localStorage.removeItem('warung_cart');
@@ -40,7 +40,9 @@
             <h3 class="text-xl font-bold text-gray-900 mb-2 item-title">{{ $menu->name }}</h3>
             <p class="text-gray-500 text-sm mb-4 flex-grow line-clamp-2">{{ $menu->description }}</p>
             <div class="font-extrabold text-2xl text-blue-600 mb-5 item-price">Rp {{ number_format($menu->price, 0, ',', '.') }}</div>
-            <button class="w-full py-3 bg-white border-2 border-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gradient-to-r hover:from-blue-600 hover:to-indigo-600 hover:border-transparent hover:text-white transition-all shadow-sm active:scale-95" onclick="addToCart(this)">+ Keranjang</button>
+            <button class="w-full flex items-center justify-center gap-2 py-2.5 border border-slate-200 rounded-xl text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium transition active:scale-95" onclick="addToCart(this)">
+                <i data-lucide="shopping-cart" class="w-4 h-4 text-slate-500"></i> Keranjang
+            </button>
         </div>
     </article>
     @endforeach

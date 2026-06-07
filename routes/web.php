@@ -58,17 +58,48 @@ Route::get('/payment/{order}', function (\App\Models\Order $order) {
 Route::post('/payment/{order}', function (Illuminate\Http\Request $request, \App\Models\Order $order) {
     $data = $request->validate([
         'payment_method' => 'required|in:cash,qris',
+        'payment_receipt' => 'required_if:payment_method,qris|nullable|image|mimes:jpeg,png,jpg,gif,webp|max:4096',
     ]);
+
+    $receiptPath = null;
+    if ($request->payment_method === 'qris' && $request->hasFile('payment_receipt')) {
+        $imageName = 'receipt_' . $order->id . '_' . time() . '.' . $request->file('payment_receipt')->extension();
+        $request->file('payment_receipt')->move(public_path('images/receipts'), $imageName);
+        $receiptPath = '/images/receipts/' . $imageName;
+    }
 
     $order->update([
         'payment_method' => $data['payment_method'],
+        'payment_receipt' => $receiptPath,
     ]);
 
     $label = $data['payment_method'] === 'cash' ? 'Cash' : 'QRIS';
+    $orderCode = '#ORD-' . str_pad($order->id, 3, '0', STR_PAD_LEFT);
 
     return redirect('/')
-        ->with('success_checkout', "Pesanan berhasil dibuat! Metode pembayaran: {$label}. Menunggu koki...");
+        ->with('success_checkout', "Pesanan berhasil dibuat! Kode Pesanan Anda: <strong>{$orderCode}</strong>. Metode pembayaran: {$label}. Menunggu koki...");
 })->name('payment.store');
+
+Route::get('/cek-pesanan', function(\Illuminate\Http\Request $request) {
+    $orderCode = $request->input('kode');
+    $order = null;
+    $error = null;
+
+    if ($orderCode) {
+        // Parse the code robustly
+        $idOnly = preg_replace('/[^0-9]/', '', $orderCode);
+        if ($idOnly) {
+            $order = \App\Models\Order::with('items')->find((int)$idOnly);
+            if (!$order) {
+                $error = 'Pesanan tidak ditemukan. Pastikan kode yang Anda masukkan benar.';
+            }
+        } else {
+            $error = 'Format kode pesanan tidak valid. Contoh: ORD-001';
+        }
+    }
+
+    return view('cek_pesanan', compact('order', 'orderCode', 'error'));
+})->name('cek-pesanan');
 
 Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::get('/orders', [App\Http\Controllers\AdminController::class, 'orders'])->name('orders');
@@ -76,6 +107,8 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::get('/orders/{id}/print', [App\Http\Controllers\AdminController::class, 'printOrder'])->name('orders.print');
     
     Route::get('/grafik', [App\Http\Controllers\AdminController::class, 'grafik'])->name('grafik');
+    Route::get('/grafik/print', [App\Http\Controllers\AdminController::class, 'printGrafik'])->name('grafik.print');
+    Route::get('/grafik/export', [App\Http\Controllers\AdminController::class, 'exportGrafik'])->name('grafik.export');
     Route::get('/menus', [App\Http\Controllers\AdminController::class, 'menus'])->name('menus');
     Route::post('/menus', [App\Http\Controllers\AdminController::class, 'storeMenu'])->name('menus.store');
     Route::put('/menus/{id}', [App\Http\Controllers\AdminController::class, 'updateMenu'])->name('menus.update');

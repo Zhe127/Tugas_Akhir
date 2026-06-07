@@ -30,6 +30,9 @@
                     </a>
                     @endif
                 </div>
+                <button type="button" onclick="openOrderModal()" class="flex items-center justify-center gap-2 px-6 py-3 bg-emerald-500 text-white rounded-xl font-extrabold text-sm md:text-base shadow-lg shadow-emerald-500/20 hover:bg-emerald-600 transition active:scale-95 w-full sm:w-auto whitespace-nowrap">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i> Tambah Pesanan
+                </button>
             </form>
         </div>
     </div>
@@ -43,6 +46,7 @@
                     <th class="px-4 md:px-8 py-4 md:py-5">Detail</th>
                     <th class="px-4 md:px-8 py-4 md:py-5 whitespace-nowrap">Total</th>
                     <th class="px-4 md:px-8 py-4 md:py-5 whitespace-nowrap">Status</th>
+                    <th class="px-4 md:px-8 py-4 md:py-5 whitespace-nowrap">Bukti Pembayaran</th>
                     <th class="px-4 md:px-8 py-4 md:py-5 whitespace-nowrap">Aksi</th>
                 </tr>
             </thead>
@@ -76,6 +80,15 @@
                         @endif
                     </td>
                     <td class="px-4 md:px-8 py-4 md:py-5 whitespace-nowrap">
+                        @if($order->payment_receipt)
+                            <a href="{{ $order->payment_receipt }}" target="_blank" title="Lihat Bukti Pembayaran">
+                                <img src="{{ $order->payment_receipt }}" alt="Bukti QRIS" class="w-16 h-14 object-cover rounded-lg border border-slate-200 shadow-sm hover:opacity-80 hover:shadow-md transition">
+                            </a>
+                        @else
+                            <span class="text-slate-400 text-sm">—</span>
+                        @endif
+                    </td>
+                    <td class="px-4 md:px-8 py-4 md:py-5 whitespace-nowrap">
                         <div class="flex gap-2">
                             @if($order->status == 'Menunggu')
                                 <form action="{{ route('admin.orders.status', $order->id) }}" method="POST">
@@ -100,7 +113,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="6" class="px-4 md:px-8 py-10 text-center text-slate-500">Belum ada pesanan masuk.</td>
+                    <td colspan="7" class="px-4 md:px-8 py-10 text-center text-slate-500">Belum ada pesanan masuk.</td>
                 </tr>
                 @endforelse
             </tbody>
@@ -109,4 +122,5 @@
 </div>
 
 
+@include('admin.partials.add_order_modal')
 @endsection

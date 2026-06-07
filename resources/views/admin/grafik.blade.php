@@ -30,6 +30,12 @@
                     </a>
                     @endif
                 </div>
+                <button type="submit" formaction="{{ route('admin.grafik.print') }}" formtarget="_blank" class="flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg font-extrabold text-sm md:text-base shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition active:scale-95 w-full sm:w-auto whitespace-nowrap">
+                    <i data-lucide="printer" class="w-5 h-5"></i> Cetak
+                </button>
+                <button type="submit" formaction="{{ route('admin.grafik.export') }}" class="flex items-center justify-center gap-2 px-6 py-3 bg-emerald-600 text-white rounded-lg font-extrabold text-sm md:text-base shadow-lg shadow-emerald-500/20 hover:bg-emerald-700 transition active:scale-95 w-full sm:w-auto whitespace-nowrap">
+                    <i data-lucide="file-spreadsheet" class="w-5 h-5"></i> Excel
+                </button>
             </form>
         </div>
         

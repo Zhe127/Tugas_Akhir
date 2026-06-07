@@ -31,7 +31,13 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Nomor Meja</label>
-                    <input type="text" name="table_number" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" required placeholder="Contoh: Meja 04 atau Bungkus">
+                    @if(request('table'))
+                        <input type="text" name="table_number" value="{{ request('table') }}" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-100 text-gray-600 font-bold focus:outline-none cursor-not-allowed" readonly required>
+                        <p class="text-xs text-blue-600 mt-1"><i data-lucide="info" class="w-3 h-3 inline"></i> Terisi otomatis dari pantauan QR Code.</p>
+                    @else
+                        <input type="text" name="table_number" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" required placeholder="Contoh: Meja 04 atau Bungkus">
+                        <p class="text-xs text-gray-500 mt-1">Silakan masukkan nomor meja Anda jika tidak menggunakan QR Code.</p>
+                    @endif
                 </div>
             </div>
             <input type="hidden" name="cart_data" id="cart_data_input">
